@@ -11,7 +11,7 @@
     zig
     gcc
     binutils
-    lld
+    # lld
     clang
     gnumake
     coreutils
@@ -20,8 +20,9 @@
     pkg-config
     openssl
     zlib
-    musl
+    # musl
     cargo-lambda
+    postgresql
   ];
 
   languages.rust = {
