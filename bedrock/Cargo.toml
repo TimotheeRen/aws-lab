@@ -6,4 +6,5 @@ edition = "2024"
 [dependencies]
 aws-config = { version = "1.13.4", features = ["credentials-login"]}
 aws-sdk-bedrockruntime = "1.158.0"
+aws-smithy-types = "1.9.5"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"]}
