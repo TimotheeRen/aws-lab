@@ -1,32 +1,42 @@
 use aws_config::{BehaviorVersion, load_defaults};
-use aws_sdk_bedrockruntime::{
-    Client,
-    types::{ContentBlock, ConversationRole, Message},
-};
+use aws_sdk_bedrockruntime::Client;
+use aws_smithy_types::Blob;
+use serde_json::{from_slice, json, to_vec};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = load_defaults(BehaviorVersion::latest()).await;
-    let message = Message::builder()
-        .role(ConversationRole::User)
-        .content(ContentBlock::Text("What is my last question ?".to_string()))
-        .build()
-        .expect("Can't create the message");
+
+    let body = json!({
+        "messages": [{
+            "role": "user",
+            "content": [
+                {
+                    "text": "Hello"
+                },
+            ]
+        }],
+        "inferenceConfig": {
+            "maxTokens": 1024
+        }
+    });
 
     let client = Client::new(&config)
-        .converse()
-        .messages(message)
-        .system(aws_sdk_bedrockruntime::types::SystemContentBlock::Text(
-            "Don't be verbose".to_string(),
-        ))
-        .model_id("qwen.qwen3-32b-v1:0")
+        .invoke_model()
+        .body(Blob::new(to_vec(&body)?))
+        .model_id("amazon.nova-lite-v1:0")
         .send()
         .await?;
 
-    let output = client.output.expect("Can't extract response");
+    let output: serde_json::Value = from_slice(client.body().as_ref())?;
+    let text = output
+        .get("output")
+        .and_then(|v| v.get("message"))
+        .and_then(|v| v.get("content"))
+        .and_then(|v| v.get(0))
+        .and_then(|v| v.get("text"))
+        .unwrap();
 
-    let message = output.as_message().expect("Can't extract response");
-
-    println!("{:?}", message.content()[0]);
+    println!("{:?}", text);
     Ok(())
 }
